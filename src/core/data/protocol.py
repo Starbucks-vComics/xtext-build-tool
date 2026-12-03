@@ -178,6 +178,16 @@ def _markdown(value: str) -> str:
     ).replace("`", "&#96;").replace("\n", "<br>").replace("\r", "")
 
 
+def _route_summary(route: dict) -> str:
+    if route["kind"] == "bridge":
+        text = f"bridge: {route['broker']} and {route['bridgeTo']} (managed by {route['source']})"
+    else:
+        text = f"{route['kind']}: {route['source']} to {route['broker']}"
+    if route["via"]:
+        text += f" via {route['via']}"
+    return text
+
+
 class ProtocolDocumentRenderer:
     def render(self, model: object, request: RenderRequest) -> tuple[Path, ...]:
         data = contract(model)
@@ -186,11 +196,9 @@ class ProtocolDocumentRenderer:
         lines.extend(("", "## MQTT brokers and routes", ""))
         lines.extend(f"- **{b['name']}**: {_markdown(b['description'])}" for b in data["mqtt"]["brokers"])
         for route in data["mqtt"]["routes"]:
-            target = f"{route['broker']} -> {route['bridgeTo']}" if route["bridgeTo"] else route["broker"]
             lines.append(
-                f"- **{route['name']}** ({route['kind']}): {route['source']} -> {target}"
-                + (f" via {_markdown(route['via'])}" if route["via"] else "")
-                + f". {_markdown(route['description'])}"
+                f"- **{route['name']}**: {_markdown(_route_summary(route))}"
+                + (f". {_markdown(route['description'])}" if route["description"] else "")
             )
         for topic in data["mqtt"]["topics"]:
             lines.extend((
@@ -301,15 +309,10 @@ class ProtocolLatexRenderer:
             for broker in data["mqtt"]["brokers"]:
                 lines.append(r"\item[" + latex_escape(broker["name"]) + "] " + latex_escape(broker["description"]))
             for route in data["mqtt"]["routes"]:
-                target = route["broker"]
-                if route["bridgeTo"]:
-                    target += " to " + route["bridgeTo"]
-                route_text = f"{route['kind']}: {route['source']} to {target}"
-                if route["via"]:
-                    route_text += f" via {route['via']}"
                 lines.append(
                     r"\item[" + latex_escape(route["name"]) + "] "
-                    + latex_escape(route_text) + ". " + latex_escape(route["description"])
+                    + latex_escape(_route_summary(route))
+                    + (". " + latex_escape(route["description"]) if route["description"] else "")
                 )
             lines.extend([r"\end{description}", r"\subsection{MQTT Topics}", ""])
             for topic in data["mqtt"]["topics"]:
@@ -377,15 +380,9 @@ class ProtocolPDFRenderer:
             for broker in data["mqtt"]["brokers"]:
                 body(f"{broker['name']}: {broker['description']}")
             for route in data["mqtt"]["routes"]:
-                target = (
-                    f"{route['broker']} -> {route['bridgeTo']}"
-                    if route["bridgeTo"] else route["broker"]
-                )
-                body(
-                    f"{route['name']} ({route['kind']}): {route['source']} -> {target}"
-                    + (f" via {route['via']}" if route["via"] else "")
-                )
-                body(route["description"])
+                body(f"{route['name']}: {_route_summary(route)}")
+                if route["description"]:
+                    body(route["description"])
         for topic in data["mqtt"]["topics"]:
             story.append(PageBreak())
             heading(f"MQTT topic: {topic['name']}")

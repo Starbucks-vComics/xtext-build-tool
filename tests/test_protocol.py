@@ -159,6 +159,21 @@ def test_protocol_latex_contains_contract_and_escapes_text(tmp_path):
         assert expected in fragment
 
 
+def test_route_description_is_optional_and_bridge_is_clear(tmp_path):
+    text = MODEL.replace(' via "Funnel" description "Primary"', ' via "Funnel"')
+    result, output = _build(tmp_path, text, "--output", "latex", "--output", "protocol", "--output", "json")
+    assert result.exit_code == 0, result.output
+    data = json.loads((output / "Test.protocol.json").read_text(encoding="utf-8"))
+    assert data["mqtt"]["routes"][0]["description"] == ""
+    assert data["mqtt"]["routes"][2]["description"] == "Bridge"
+    latex = (output / "Test.protocol.tex").read_text(encoding="utf-8")
+    markdown = (output / "Test.protocol.md").read_text(encoding="utf-8")
+    assert r"\item[primary] primary: Module to Local via Funnel" in latex.splitlines()
+    assert "- **primary**: primary: Module to Local via Funnel" in markdown.splitlines()
+    assert "bridge: Local and Cloud (managed by Server). Bridge" in latex
+    assert "bridge: Local and Cloud (managed by Server). Bridge" in markdown
+
+
 @pytest.mark.parametrize("transport", ["mqtt", "ble"])
 def test_protocol_latex_single_transport(tmp_path, transport):
     prefix, rest = MODEL.split("    mqtt {", 1)

@@ -17,7 +17,7 @@ Route:
     'route' name=ID kind=RouteKind 'from' source=[Participant]
     'to' broker=[Broker] ('via' via=STRING)?
     ('bridgeTo' bridgeTo=[Broker])?
-    'description' description=STRING
+    ('description' description=STRING)?
 ;
 RouteKind: 'primary' | 'fallback' | 'bridge';
 Topic:

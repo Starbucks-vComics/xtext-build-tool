@@ -46,7 +46,7 @@ def test_builtin_specs_are_registered():
         ("cmdsl", "*.domain", "domain.tx", "CoffeeMachineModel", CoffeeMachinesPumlRenderer,
          {"diagram"}, ("diagram",)),
         ("projdsl", "*.requirements", "requirements.tx", "ReqModel", None,
-         {"pdf", "srs"}, ("pdf", "srs")),
+         {"pdf", "srs", "latex"}, ("pdf", "srs")),
         ("ucdsl", "*.usecase", "usecase.tx", "UCModel", UseCasesPumlRenderer,
          {"diagram"}, ("diagram",)),
         ("smdsl", "*.state", "state.tx", "StateMachineModel", StateMachinesPumlRenderer,
@@ -117,13 +117,12 @@ def test_duplicate_dsl_names_are_rejected():
 def test_projdsl_defaults_applied_to_empty_attributes():
     from types import SimpleNamespace
 
-    req = SimpleNamespace(status="", priority="", verificationMethod="", type="", risk="")
+    req = SimpleNamespace(status="", priority="", verificationMethod="", type="")
     projdsl.apply_requirement_defaults(req)
     assert req.status == "DRAFT"
     assert req.priority == "LOW"
     assert req.verificationMethod == "ANALYSIS"
     assert req.type == "FUNCTIONALITY"
-    assert req.risk == "LOW"
 
 
 def test_projdsl_defaults_keep_set_values():

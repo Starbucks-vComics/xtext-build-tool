@@ -36,7 +36,9 @@ flowchart LR
 models default to a report PDF and a standalone SRS PDF. Both are generated
 with ReportLab and contain textual requirements, risk, coverage, and
 traceability information; requirements do not produce PlantUML diagrams or
-require PlantUML. State machines can also select the `web` renderer for an
+require PlantUML. The optional `latex` output (`core/latex.py`) writes the
+requirements as a `longtable` fragment (`<base>.tex`) for inclusion in a LaTeX
+report. State machines can also select the `web` renderer for an
 interactive HTML view.
 
 ## End-to-end data flow
@@ -51,4 +53,5 @@ flowchart LR
     U -->|diagram output| F1["<base>.puml / .svg / .png"]
     M["requirements model"] --> F2["<base>.pdf"]
     M --> F3["<base>.srs.pdf"]
+    M --> F4["<base>.tex (latex)"]
 ```

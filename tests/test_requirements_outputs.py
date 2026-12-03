@@ -81,7 +81,7 @@ def test_ears_statements_parse_and_preserve_requirement_fields(tmp_path, stateme
     source.write_text(
         'ReqModel Example { has { Requirement "REQ_LOGIN_VALID" { '
         f'title "Login" {statement} status APPROVED priority HIGH '
-        'verificationMethod TEST type FUNCTIONALITY author "Author" risk MEDIUM '
+        'verificationMethod TEST type FUNCTIONALITY author "Author" '
         '} } }',
         encoding="utf-8",
     )
@@ -90,8 +90,8 @@ def test_ears_statements_parse_and_preserve_requirement_fields(tmp_path, stateme
     requirement = model.has[0]
     assert requirement.description == expected
     assert (requirement.title, requirement.status, requirement.priority) == ("Login", "APPROVED", "HIGH")
-    assert (requirement.verificationMethod, requirement.type, requirement.author, requirement.risk) == (
-        "TEST", "FUNCTIONALITY", "Author", "MEDIUM"
+    assert (requirement.verificationMethod, requirement.type, requirement.author) == (
+        "TEST", "FUNCTIONALITY", "Author"
     )
 
 

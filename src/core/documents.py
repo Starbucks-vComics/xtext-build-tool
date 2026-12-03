@@ -143,7 +143,6 @@ def _requirement_rows(model, styles, external_trace) -> list[list[Paragraph]]:
             ("Status", requirement.status),
             ("Priority", requirement.priority),
             ("Type", requirement.type),
-            ("Risk", requirement.risk),
             ("Verification", requirement.verificationMethod),
             ("Author", requirement.author),
         ]
@@ -244,14 +243,22 @@ def _risk_rows(model, styles) -> list[list[Paragraph]]:
     if not model.risks:
         return []
     rows = [[
-        _paragraph("Risk", styles["RAMDEHeader"]),
+        _paragraph("Hazard", styles["RAMDEHeader"]),
         _paragraph("Description", styles["RAMDEHeader"]),
+        _paragraph("Risk", styles["RAMDEHeader"]),
         _paragraph("Mitigated by", styles["RAMDEHeader"]),
     ]]
     for risk in model.risks:
+        assessment = risk.risk
+        risk_text = (
+            f"{escape(str(assessment.description))}<br/>"
+            f"<b>Likelihood:</b> {escape(str(assessment.likelihood))}<br/>"
+            f"<b>Severity:</b> {escape(str(assessment.severity))}"
+        )
         rows.append([
             _paragraph(risk.name, styles["RAMDEBodyBold"]),
-            _paragraph(risk.description, styles["RAMDEBody"]),
+            _paragraph(risk.description or "--", styles["RAMDEBody"]),
+            Paragraph(risk_text, styles["RAMDEBody"]),
             _paragraph(", ".join(mitigators.get(id(risk), [])) or "Unmitigated", styles["RAMDEBody"]),
         ])
     return rows
@@ -332,9 +339,9 @@ def _write_pdf(path: Path, source: Path, model, related_models) -> None:
 
     risks = _risk_rows(model, styles)
     if risks:
-        story.append(_paragraph("Risk register", styles["RAMDEHeading"]))
+        story.append(_paragraph("Hazard register", styles["RAMDEHeading"]))
         risk_table = Table(
-            risks, colWidths=[width * 0.16, width * 0.60, width * 0.24],
+            risks, colWidths=[width * 0.14, width * 0.38, width * 0.30, width * 0.18],
             repeatRows=1, hAlign="LEFT",
         )
         risk_table.setStyle(TableStyle([
@@ -378,7 +385,7 @@ def _srs_requirement_rows(model, styles) -> list[list[Paragraph]]:
     rows = [[
         _paragraph("ID", styles["RAMDEHeader"]),
         _paragraph("Requirement", styles["RAMDEHeader"]),
-        _paragraph("Risk", styles["RAMDEHeader"]),
+        _paragraph("Mitigates", styles["RAMDEHeader"]),
         _paragraph("Verification", styles["RAMDEHeader"]),
     ]]
     for requirement in model.has:
@@ -398,11 +405,7 @@ def _srs_requirement_rows(model, styles) -> list[list[Paragraph]]:
             parent=styles["SRSBody"],
             leftIndent=depth(requirement) * 4 * mm,
         )
-        risk = escape(str(requirement.risk or "--"))
-        if requirement.mitigates:
-            risk += "<br/><font size=\"7\">" + ", ".join(
-                escape(item.name) for item in requirement.mitigates
-            ) + "</font>"
+        risk = ", ".join(escape(item.name) for item in requirement.mitigates) or "--"
         rows.append([
             _paragraph(requirement.name, styles["RAMDEBodyBold"]),
             Paragraph(body, body_style),
@@ -521,10 +524,10 @@ def _write_srs_pdf(path: Path, source: Path, model, related_models) -> None:
 
     if model.risks:
         section_number += 1
-        story.append(Paragraph(f"{section_number} Risk register", styles["SRSHeading1"]))
+        story.append(Paragraph(f"{section_number} Hazard register", styles["SRSHeading1"]))
         risk_table = Table(
             _risk_rows(model, styles),
-            colWidths=[doc.width * 0.16, doc.width * 0.60, doc.width * 0.24],
+            colWidths=[doc.width * 0.14, doc.width * 0.38, doc.width * 0.30, doc.width * 0.18],
             repeatRows=1, hAlign="LEFT",
         )
         risk_table.setStyle(TableStyle([

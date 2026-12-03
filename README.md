@@ -61,6 +61,20 @@ ramde build 03_models/Example.requirements --output pdf
 ramde build 03_models/Example.requirements --output srs
 ```
 
+### LaTeX report outputs
+
+`--output latex` writes each requirements model as a stand-alone `longtable`
+fragment (`<Name>.requirements.tex`) and its `hazards` block as a second table
+(`<Name>.hazards.tex`, with the requirements that mitigate each hazard), both
+ready for a report to `\input`. The including
+document needs the `longtable`, `booktabs` and `array` packages. Use-case and
+domain diagrams for a report are written as PNG with the `diagram` output:
+
+```sh
+ramde build 02_model --out 05_generated --links none --no-svg --png \
+    --output diagram --output latex
+```
+
 Useful options:
 
 ```sh
@@ -95,7 +109,17 @@ ReqModel Access {
             verificationMethod TEST
             type FUNCTIONALITY
             author "Author"
-            risk LOW
+            mitigates ("H_ACCESS_0001")
+        }
+    }
+    hazards {
+        Hazard H_ACCESS_0001 {
+            description "An unknown card is accepted."
+            risk {
+                description "An unauthorized person obtains capsules."
+                likelihood LOW
+                severity MAJOR
+            }
         }
     }
 }

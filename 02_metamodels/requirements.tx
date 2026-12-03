@@ -9,7 +9,7 @@ ReqModel:
             ('organization' organization=EString)?
         '}')?
         ('has' '{' has+=Requirement[','] '}')?
-        ('risks' '{' risks+=Risk[','] '}')?
+        ('hazards' '{' risks+=Risk[','] '}')?
     '}'
 ;
 
@@ -26,16 +26,25 @@ Requirement:
         ('verificationMethod' verificationMethod=VerificationMethod)?
         ('type' type=RequirementType)?
         ('author' author=EString)?
-        ('risk' risk=RequirementRisk)?
         ('requirement' '(' requirement+=[Requirement|EString][','] ')')?
         ('mitigates' '(' mitigates+=[Risk|EString][','] ')')?
     '}'
 ;
 
+// A hazard and its embedded risk assessment (the risk has no ID of its own).
 Risk:
-    'Risk' name=EString
+    'Hazard' name=EString
     '{'
         ('description' description=EString)?
+        risk=HazardRisk
+    '}'
+;
+
+HazardRisk:
+    'risk' '{'
+        'description' description=STRING
+        'likelihood' likelihood=RiskLikelihood
+        'severity' severity=RiskSeverity
     '}'
 ;
 
@@ -43,7 +52,8 @@ RequirementStatus:   'DRAFT' | 'REVIEW' | 'APPROVED' | 'REJECTED';
 RequirementPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 VerificationMethod:  'ANALYSIS' | 'ANALISYS' | 'DEMONSTRATION' | 'INSPECTION' | 'TEST';
 RequirementType:     'FUNCTIONALITY' | 'USABILITY' | 'RELIABILITY' | 'SUPPORTABILITY' | 'SUPORTABILITY';
-RequirementRisk:     'LOW' | 'MEDIUM' | 'HIGH';
+RiskLikelihood:      'LOW' | 'MEDIUM' | 'HIGH';
+RiskSeverity:        'MINOR' | 'MAJOR' | 'CRITICAL';
 
 EString: STRING | ID;
 

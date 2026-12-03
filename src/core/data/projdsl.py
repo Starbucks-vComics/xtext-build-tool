@@ -1,4 +1,4 @@
-"""Requirements DSL extension: defaults, validation, and PDF rendering."""
+"""Requirements DSL extension: defaults, validation, and PDF/LaTeX rendering."""
 from __future__ import annotations
 
 import re
@@ -7,13 +7,13 @@ from textx import get_location
 from textx.exceptions import TextXSemanticError
 from ..documents import RequirementsPDFRenderer, RequirementsSpecificationPDFRenderer
 from ..dsl.spec import DSLSpec
+from ..latex import RequirementsLatexRenderer
 
 REQUIREMENT_DEFAULTS = {
     "status": "DRAFT",
     "priority": "LOW",
     "verificationMethod": "ANALYSIS",
     "type": "FUNCTIONALITY",
-    "risk": "LOW",
 }
 _STABLE_ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]*\Z")
 
@@ -111,12 +111,13 @@ SPEC = DSLSpec(
     pattern="*.requirements",
     grammar="requirements.tx",
     root_type="ReqModel",
-    description="Requirements DSL (ReqModel / Requirement / Risk).",
+    description="Requirements DSL (ReqModel / Requirement / Hazard).",
     configure=configure,
     renderer=None,
     output_renderers={
         "pdf": RequirementsPDFRenderer(),
         "srs": RequirementsSpecificationPDFRenderer(),
+        "latex": RequirementsLatexRenderer(),
     },
     default_outputs=("pdf", "srs"),
     ocl="requirements.ocl",

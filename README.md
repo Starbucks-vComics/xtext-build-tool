@@ -75,6 +75,12 @@ ramde build 02_model --out 05_generated --links none --no-svg --png \
     --output diagram --output latex
 ```
 
+For a `.protocol` model, `--output latex` writes a `<Name>.protocol.tex`
+fragment containing its MQTT and BLE contract. Include it with `\input` in a
+report that loads `longtable`, `booktabs`, and `array`. The default protocol
+outputs remain PDF, Markdown, and JSON. Load `needspace` to keep example
+headings with their content.
+
 ### MQTT and BLE contracts
 
 The `.protocol` DSL describes participants, MQTT brokers and primary/fallback/

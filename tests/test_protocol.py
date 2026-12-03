@@ -136,6 +136,41 @@ def test_protocol_does_not_offer_uml(tmp_path):
     assert not output.exists()
 
 
+def test_protocol_latex_contains_contract_and_escapes_text(tmp_path):
+    text = MODEL.replace('description "Telemetry"', 'description "A & B: 100%_safe"')
+    text = text.replace(r'\"requestId\":\"r1\"', r'\"requestId\":\"r_1&#%\"')
+    result, output = _build(tmp_path, text, "--output", "latex")
+    assert result.exit_code == 0, result.output
+    assert {path.name for path in output.iterdir()} == {"Test.protocol.tex"}
+    fragment = (output / "Test.protocol.tex").read_text(encoding="utf-8")
+    for expected in (
+        r"A \& B: 100\%\_safe",
+        r"\subsection{MQTT Brokers and Routes}",
+        r"\subsection{MQTT Topics}",
+        r"\subsection{BLE Service: Control}",
+        r"\textbf{Direction:} Main to Module",
+        r"\textbf{Direction:} Module to Main",
+        r"\caption{Payload for MQTT topic status}",
+        r"\caption{Payload for BLE message dispense}",
+        r"\textbf{Values:}",
+        r"r\_\allowbreak{}1\&\#\%",
+        r"\begin{longtable}",
+    ):
+        assert expected in fragment
+
+
+@pytest.mark.parametrize("transport", ["mqtt", "ble"])
+def test_protocol_latex_single_transport(tmp_path, transport):
+    prefix, rest = MODEL.split("    mqtt {", 1)
+    mqtt, ble = rest.split("    ble {", 1)
+    text = prefix + ("    mqtt {" + mqtt + "}" if transport == "mqtt" else "    ble {" + ble)
+    result, output = _build(tmp_path, text, "--output", "latex")
+    assert result.exit_code == 0, result.output
+    fragment = (output / "Test.protocol.tex").read_text(encoding="utf-8")
+    assert (r"\subsection{MQTT Topics}" in fragment) is (transport == "mqtt")
+    assert (r"\subsection{BLE Service: Control}" in fragment) is (transport == "ble")
+
+
 @pytest.mark.parametrize("old,new,error", [
     ("qos 1", "qos 3", "MQTT QoS"),
     ("devices/{deviceId}/status", "devices/+/status", "Invalid MQTT publish topic"),

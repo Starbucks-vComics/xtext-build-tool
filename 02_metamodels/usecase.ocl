@@ -4,6 +4,8 @@ context UseCase
 inv HasMainScenario: self.mainScenario->notEmpty()
 inv HasDescription: self.description <> ''
 inv UniqueScenarioSteps: self.mainScenario->isUnique(s | s)
+inv NoSelfInclude: self.include->excludes(self)
+inv NoDuplicateIncludes: self.include->isUnique(u | u)
 
 context Actor
 inv ActsInAtLeastOneUseCase: self.acts->notEmpty()

@@ -3,7 +3,6 @@ reference projdsl as req
 RestApi:
     'RestApi' name=ID '{'
         'baseUrl' baseUrl=STRING
-        ('description' description=STRING)?
         'endpoints' '{' endpoints+=Endpoint[','] '}'
     '}'
 ;

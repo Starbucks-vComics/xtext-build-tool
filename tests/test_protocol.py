@@ -11,7 +11,6 @@ from core.cli import main
 
 
 MODEL = r'''Protocol Test {
-    description "A protocol contract"
     participants {
         participant Main description "Central",
         participant Module description "Peripheral",
@@ -74,6 +73,7 @@ def test_protocol_build_outputs_and_directions(tmp_path):
     result, output = _build(tmp_path, MODEL)
     assert result.exit_code == 0, result.output
     data = json.loads((output / "Test.protocol.json").read_text(encoding="utf-8"))
+    assert "description" not in data
     topic = data["mqtt"]["topics"][0]
     assert topic["retain"] is True
     assert topic["routes"] == ["primary", "fallback", "bridge"]
@@ -138,6 +138,7 @@ def test_protocol_does_not_offer_uml(tmp_path):
 
 def test_protocol_latex_contains_contract_and_escapes_text(tmp_path):
     text = MODEL.replace('description "Telemetry"', 'description "A & B: 100%_safe"')
+    text = text.replace('description "Central"', 'description "Main & central"')
     text = text.replace(r'\"requestId\":\"r1\"', r'\"requestId\":\"r_1&#%\"')
     result, output = _build(tmp_path, text, "--output", "latex")
     assert result.exit_code == 0, result.output
@@ -148,6 +149,10 @@ def test_protocol_latex_contains_contract_and_escapes_text(tmp_path):
         r"\subsection{MQTT Brokers and Routes}",
         r"\subsection{MQTT Topics}",
         r"\subsection{BLE Service: Control}",
+        r"\caption{Protocol participants}",
+        r"\caption{MQTT brokers}",
+        r"\caption{MQTT routes}",
+        r"Main & Main \& central \\",
         r"\textbf{Direction:} Main to Module",
         r"\textbf{Direction:} Module to Main",
         r"\caption{Payload for MQTT topic status}",
@@ -159,6 +164,12 @@ def test_protocol_latex_contains_contract_and_escapes_text(tmp_path):
         assert expected in fragment
 
 
+def test_protocol_rejects_top_level_description(tmp_path):
+    result, output = _build(tmp_path, MODEL.replace("Protocol Test {", 'Protocol Test { description "Old"'))
+    assert result.exit_code != 0
+    assert not output.exists()
+
+
 def test_route_description_is_optional_and_bridge_is_clear(tmp_path):
     text = MODEL.replace(' via "Funnel" description "Primary"', ' via "Funnel"')
     result, output = _build(tmp_path, text, "--output", "latex", "--output", "protocol", "--output", "json")
@@ -168,9 +179,9 @@ def test_route_description_is_optional_and_bridge_is_clear(tmp_path):
     assert data["mqtt"]["routes"][2]["description"] == "Bridge"
     latex = (output / "Test.protocol.tex").read_text(encoding="utf-8")
     markdown = (output / "Test.protocol.md").read_text(encoding="utf-8")
-    assert r"\item[primary] primary: Module to Local via Funnel" in latex.splitlines()
+    assert r"primary & Primary & Module to Local via Funnel \\" in latex.splitlines()
     assert "- **primary**: primary: Module to Local via Funnel" in markdown.splitlines()
-    assert "bridge: Local and Cloud (managed by Server). Bridge" in latex
+    assert r"bridge & Bridge & Local and Cloud (managed by Server)\newline Bridge \\" in latex
     assert "bridge: Local and Cloud (managed by Server). Bridge" in markdown
 
 

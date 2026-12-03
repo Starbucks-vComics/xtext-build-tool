@@ -1,6 +1,5 @@
 RestApi Example {
     baseUrl "https://api.example.com"
-    description "Example widget service."
     endpoints {
         endpoint listWidgets GET "/widgets" {
             description "List the first page of widgets."

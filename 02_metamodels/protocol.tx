@@ -1,6 +1,5 @@
 ProtocolModel:
     'Protocol' name=ID '{'
-        'description' description=STRING
         'participants' '{' participants+=Participant[','] '}'
         ('mqtt' '{'
             'brokers' '{' brokers+=Broker[','] '}'

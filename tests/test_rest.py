@@ -22,10 +22,9 @@ def test_rest_build_renders_http_and_requirement_links(tmp_path, monkeypatch):
     source.write_text(
         r'''RestApi AccessApi {
             baseUrl "https://example.test/v1/"
-            description "Access API\nfor clients"
             endpoints {
                 endpoint login POST "/login" {
-                    description "Authenticate a user"
+                    description "Authenticate a user\nfor clients"
                     headers { header "Content-Type" "application/json" }
                     query { parameter "return to" "/my page?x=1" }
                     body "{\"user\":\"alice\"}\n"
@@ -47,8 +46,7 @@ def test_rest_build_renders_http_and_requirement_links(tmp_path, monkeypatch):
     assert result.exit_code == 0, result.output
     content = (output / "Api.http").read_text(encoding="utf-8")
     assert "@baseUrl = https://example.test/v1\n" in content
-    assert "# Access API\n# for clients" in content
-    assert "### login\n# Authenticate a user\n# Satisfies: Access.LOGIN" in content
+    assert "### login\n# Authenticate a user\n# for clients\n# Satisfies: Access.LOGIN" in content
     assert '# Response: 200\n# Authenticated\n# {\n#   "ok": true\n# }' in content
     assert "# Response: 401\n# Invalid credentials" in content
     assert 'POST {{baseUrl}}/login?return+to=%2Fmy+page%3Fx%3D1\nContent-Type: application/json\n\n{"user":"alice"}' in content
@@ -77,10 +75,9 @@ def test_rest_latex_summarizes_endpoints(tmp_path):
     source.write_text(
         '''RestApi Api {
             baseUrl "https://example.test/api"
-            description "Draft & subject to change"
             endpoints {
                 endpoint list GET "/users/{userId}" {
-                    description "List at 100% accuracy"
+                    description "List at 100% accuracy & safety"
                     query { parameter "sort_by" "a & b" }
                     responses { response 200, response 404 }
                 },
@@ -97,13 +94,23 @@ def test_rest_latex_summarizes_endpoints(tmp_path):
     assert result.exit_code == 0, result.output
     assert {path.name for path in output.iterdir()} == {"Api.rest.tex"}
     fragment = (output / "Api.rest.tex").read_text(encoding="utf-8")
-    assert r"Draft \& subject to change" in fragment
-    assert r"List at 100\% accuracy" in fragment
+    assert r"List at 100\% accuracy \& safety" in fragment
     assert r"sort\_\allowbreak{}by=a+\%26+b" in fragment
     assert r"\{userId\}" in fragment
     assert "200, 404" in fragment
     assert "DELETE" in fragment
     assert r"\begin{longtable}" in fragment
+
+
+def test_rest_rejects_top_level_description(tmp_path):
+    source = tmp_path / "Api.rest"
+    source.write_text(
+        'RestApi Api { baseUrl "https://example.test" description "Old" '
+        'endpoints { endpoint list GET "/items" {} } }',
+        encoding="utf-8",
+    )
+    result = CliRunner().invoke(main, ["build", str(source), "--no-ocl"])
+    assert result.exit_code != 0
 
 
 def test_multiline_requirement_name_is_commented(tmp_path, monkeypatch):

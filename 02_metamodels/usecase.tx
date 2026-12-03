@@ -18,6 +18,7 @@ UseCase:
         ('extensions' '(' extensions+=EString[','] ')')?
         ('minimalGuarantee' '(' minimalGuarantee+=EString[','] ')')?
         ('successGuarantee' '(' successGuarantee+=EString[','] ')')?
+        ('include' '(' include+=[UseCase|EString][','] ')')?
         ('refine' refine=[req.Requirement|EString])?
     '}'
 ;

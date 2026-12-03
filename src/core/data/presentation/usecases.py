@@ -38,10 +38,23 @@ class UseCasesPumlRenderer(PumlRenderer):
         model_name = model.name or "UCModel"
 
         actors = list(model.actor)
-        # Use cases the model contains, plus any an actor acts on (insertion-ordered, de-duplicated).
+        # Include referenced use cases so every relationship has a rendered target.
         use_cases = dict.fromkeys(model.contains)
         for actor in actors:
             use_cases.update(dict.fromkeys(actor.acts))
+        pending = list(use_cases)
+        while pending:
+            use_case = pending.pop()
+            for included in getattr(use_case, "includes", ()):
+                if included not in use_cases:
+                    use_cases[included] = None
+                    pending.append(included)
+
+        boundaries = {}
+        for use_case in use_cases:
+            boundary = getattr(use_case, "boundary", None) or model_name
+            boundaries.setdefault(boundary, []).append(use_case)
+
         requirements = {}
         if not omit_refines:
             for use_case in use_cases:
@@ -55,33 +68,30 @@ class UseCasesPumlRenderer(PumlRenderer):
             out.append(f'actor "{label}" as {self._actor_id(actor)}')
         out.append("")
 
-        # 2. System boundary with the use cases as ellipses
-        out.append(f'rectangle "{quote_text(model_name)}" as uc_model_{sanitize(model_name)} #F4F6F7 {{')
-        for use_case in use_cases:
-            label = links.label(use_case, quote_text(use_case.name))
-            if use_case.description.strip():
-                wrapped = textwrap.wrap(use_case.description, self.WRAP)
-                if use_case.description.strip():
-                    wrapped = textwrap.wrap(
-                        use_case.description,
-                        self.WRAP
-                    )
-
+        # 2. Controller boundaries contain their use cases.
+        included_use_cases = {
+            included
+            for use_case in use_cases
+            for included in getattr(use_case, "includes", ())
+        }
+        for boundary, cases in boundaries.items():
+            out.append(f'rectangle "{quote_text(boundary)}" as uc_boundary_{sanitize(boundary)} #F4F6F7 {{')
+            for use_case in cases:
+                label = links.label(use_case, quote_text(use_case.name))
+                description = getattr(use_case, "description", "") or ""
+                if description.strip():
+                    wrapped = textwrap.wrap(description, self.WRAP)
                     label += "\\n" + "\\n".join(
-                        escape(quote_text(line))
-                        for line in wrapped
+                        escape(quote_text(line)) for line in wrapped
                     )
-                performers = [a.name for a in actors if use_case in a.acts]
-
+                performers = [actor for actor in actors if use_case in actor.acts]
                 style = "#D6EAF8"
-                tag = ""
-
-                if not performers:
+                if not performers and use_case not in included_use_cases:
                     style = "#FADBD8"
                 elif getattr(use_case, "refine", None) is None:
                     style = "#FCF3CF"
-            out.append(f'  usecase "{label}" as {self._use_case_id(use_case)} {style}{tag}')
-        out.append("}")
+                out.append(f'  usecase "{label}" as {self._use_case_id(use_case)} {style}')
+            out.append("}")
         out.append("")
 
         # 3. Refined requirements are shown outside the use-case system boundary.
@@ -101,6 +111,11 @@ class UseCasesPumlRenderer(PumlRenderer):
         for actor in actors:
             for use_case in actor.acts:
                 out.append(f"{self._actor_id(actor)} --> {self._use_case_id(use_case)}")
+        for use_case in use_cases:
+            for included in getattr(use_case, "includes", ()):
+                out.append(
+                    f"{self._use_case_id(use_case)} ..> {self._use_case_id(included)} : <<include>>"
+                )
         if not omit_refines:
             for use_case in use_cases:
                 requirement = getattr(use_case, "refine", None)

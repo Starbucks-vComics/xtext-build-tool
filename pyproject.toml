@@ -26,6 +26,7 @@ projdsl = "core.languages:projdsl"
 ucdsl = "core.languages:ucdsl"
 smdsl = "core.languages:smdsl"
 rest = "core.languages:rest"
+protocol = "core.languages:protocol"
 
 [project.entry-points.textx_generators]
 cmdsl_plantuml = "core.generators:cmdsl_plantuml"

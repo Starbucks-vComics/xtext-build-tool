@@ -1,0 +1,60 @@
+ProtocolModel:
+    'Protocol' name=ID '{'
+        'description' description=STRING
+        'participants' '{' participants+=Participant[','] '}'
+        ('mqtt' '{'
+            'brokers' '{' brokers+=Broker[','] '}'
+            'routes' '{' routes+=Route[','] '}'
+            'topics' '{' topics+=Topic[','] '}'
+        '}')?
+        ('ble' '{' services+=BleService[','] '}')?
+    '}'
+;
+
+Participant: 'participant' name=ID 'description' description=STRING;
+Broker: 'broker' name=ID 'description' description=STRING;
+Route:
+    'route' name=ID kind=RouteKind 'from' source=[Participant]
+    'to' broker=[Broker] ('via' via=STRING)?
+    ('bridgeTo' bridgeTo=[Broker])?
+    'description' description=STRING
+;
+RouteKind: 'primary' | 'fallback' | 'bridge';
+Topic:
+    'topic' name=ID path=STRING '{'
+        'publisher' publisher=[Participant]
+        'subscribers' '(' subscribers+=[Participant][','] ')'
+        'routes' '(' routes+=[Route][','] ')'
+        'qos' qos=INT
+        'retain' retain=Boolean
+        'description' description=STRING
+        'payload' payload=Payload
+    '}'
+;
+BleService:
+    'service' name=ID uuid=STRING '{'
+        'central' central=[Participant]
+        'peripheral' peripheral=[Participant]
+        'description' description=STRING
+        'messages' '{' messages+=BleMessage[','] '}'
+    '}'
+;
+BleMessage:
+    'message' name=ID uuid=STRING operation=BleOperation '{'
+        'description' description=STRING
+        'payload' payload=Payload
+    '}'
+;
+BleOperation: 'write' | 'writeWithoutResponse' | 'notify' | 'indicate';
+Payload:
+    'json' '{' fields+=PayloadField[','] '}' 'example' example=STRING
+;
+PayloadField:
+    'field' name=ID type=FieldType presence=Presence
+    ('values' '(' values+=STRING[','] ')')?
+    'description' description=STRING
+;
+FieldType: 'string' | 'integer' | 'number' | 'boolean';
+Presence: 'required' | 'optional';
+Boolean: 'true' | 'false';
+Comment: /\/\/.*?$/ | /\/\*(.|\n)*?\*\//;

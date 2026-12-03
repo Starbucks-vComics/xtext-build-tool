@@ -36,7 +36,7 @@ class SomethingElse:
 
 
 def test_builtin_specs_are_registered():
-    assert set(registry.DSL_REGISTRY) == {"cmdsl", "projdsl", "smdsl", "ucdsl", "rest"}
+    assert set(registry.DSL_REGISTRY) == {"cmdsl", "projdsl", "smdsl", "ucdsl", "rest", "protocol"}
     assert registry.DSL_REGISTRY["cmdsl"] is cmdsl.SPEC
 
 

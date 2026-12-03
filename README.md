@@ -75,6 +75,30 @@ ramde build 02_model --out 05_generated --links none --no-svg --png \
     --output diagram --output latex
 ```
 
+### MQTT and BLE contracts
+
+The `.protocol` DSL describes participants, MQTT brokers and primary/fallback/
+bridge routes, publish-topic templates, QoS/retention, BLE GATT services and
+directed characteristic messages. Payloads use typed JSON fields with required/
+optional presence, optional string enumerations, and a validated object example.
+`write`/`writeWithoutResponse` flow from central to peripheral;
+`notify`/`indicate` flow from peripheral to central.
+
+Default outputs are a textual PDF specification, Markdown contract, and
+JSON contract containing payload JSON Schema objects:
+
+```sh
+ramde build path/to/CapsuleDispenser.protocol --out build/contracts
+ramde build path/to/CapsuleDispenser.protocol --output pdf
+```
+
+Protocol outputs need no Java or Graphviz and do not produce UML.
+Validation checks references, uniqueness,
+MQTT QoS and publish-topic syntax, BLE UUID syntax, route ownership, and example
+payloads. Runtime transport, authorization, MTU/framing, conditional field rules,
+topic-identity binding, replay handling and application-level value constraints
+remain the responsibility of firmware/server implementations.
+
 Useful options:
 
 ```sh

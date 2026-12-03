@@ -17,7 +17,7 @@ from textx.exceptions import TextXSemanticError
 from ..documents import DocumentBuildError, _draw_page, _paragraph, _styles
 from ..dsl.rendering import RenderRequest
 from ..dsl.spec import DSLSpec
-from ..latex import _longtable, latex_escape
+from ..latex import _longtable, latex_code, latex_escape
 
 _UUID = re.compile(r"(?:[0-9a-fA-F]{4}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-"
                    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\Z")
@@ -252,15 +252,6 @@ class ProtocolJsonRenderer:
         return (destination,)
 
 
-def _latex_code(value: str) -> str:
-    parts = []
-    for char in value:
-        parts.append(latex_escape(char))
-        if char in "/-_,: ":
-            parts.append(r"\allowbreak{}")
-    return r"\texttt{" + "".join(parts) + "}"
-
-
 class ProtocolLatexRenderer:
     def render(self, model: object, request: RenderRequest) -> tuple[Path, ...]:
         data = contract(model)
@@ -276,10 +267,10 @@ class ProtocolLatexRenderer:
                 details = latex_escape(field["description"])
                 if field.get("enum"):
                     details += r"\newline \textbf{Values:} " + ", ".join(
-                        _latex_code(item) for item in field["enum"]
+                        latex_code(item) for item in field["enum"]
                     )
                 rows.append([
-                    _latex_code(name),
+                    latex_code(name),
                     latex_escape(field["type"]) + r"\newline "
                     + ("Required" if name in schema["required"] else "Optional"),
                     details,
@@ -293,7 +284,7 @@ class ProtocolLatexRenderer:
                           r"\begin{quote}\small"])
             for line in json.dumps(value["example"], indent=2, ensure_ascii=True).splitlines():
                 indent = r"\hspace*{1em}" if line.startswith("  ") else ""
-                lines.append(r"\noindent " + indent + _latex_code(line.lstrip()) + r"\par")
+                lines.append(r"\noindent " + indent + latex_code(line.lstrip()) + r"\par")
             lines.extend([r"\end{quote}", ""])
 
         lines.extend([r"\subsection{Participants}", r"\begin{description}"])
@@ -317,7 +308,7 @@ class ProtocolLatexRenderer:
             lines.extend([r"\end{description}", r"\subsection{MQTT Topics}", ""])
             for topic in data["mqtt"]["topics"]:
                 lines.append(r"\subsubsection{" + latex_escape(topic["name"]) + "}")
-                paragraph("Topic", _latex_code(topic["path"]))
+                paragraph("Topic", latex_code(topic["path"]))
                 paragraph("Publisher", latex_escape(topic["publisher"]))
                 paragraph("Subscribers", latex_escape(", ".join(topic["subscribers"])))
                 paragraph("Routes", latex_escape(", ".join(topic["routes"])))
@@ -328,13 +319,13 @@ class ProtocolLatexRenderer:
 
         for service in data["ble"]:
             lines.append(r"\subsection{BLE Service: " + latex_escape(service["name"]) + "}")
-            paragraph("Service UUID", _latex_code(service["uuid"]))
+            paragraph("Service UUID", latex_code(service["uuid"]))
             paragraph("Central", latex_escape(service["central"]))
             paragraph("Peripheral", latex_escape(service["peripheral"]))
             lines.extend(["", latex_escape(service["description"]), ""])
             for message in service["messages"]:
                 lines.append(r"\subsubsection{" + latex_escape(message["name"]) + "}")
-                paragraph("Characteristic UUID", _latex_code(message["uuid"]))
+                paragraph("Characteristic UUID", latex_code(message["uuid"]))
                 paragraph("Operation", latex_escape(message["operation"]))
                 paragraph("Direction", latex_escape(message["sender"] + " to " + message["receiver"]))
                 lines.extend(["", latex_escape(message["description"]), ""])

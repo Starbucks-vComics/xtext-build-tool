@@ -72,6 +72,40 @@ def test_rest_example_builds_with_folder_input(tmp_path):
     assert "# Response: 201" in text
 
 
+def test_rest_latex_summarizes_endpoints(tmp_path):
+    source = tmp_path / "Api.rest"
+    source.write_text(
+        '''RestApi Api {
+            baseUrl "https://example.test/api"
+            description "Draft & subject to change"
+            endpoints {
+                endpoint list GET "/users/{userId}" {
+                    description "List at 100% accuracy"
+                    query { parameter "sort_by" "a & b" }
+                    responses { response 200, response 404 }
+                },
+                endpoint remove DELETE "/users/{userId}" {}
+            }
+        }''',
+        encoding="utf-8",
+    )
+    output = tmp_path / "out"
+    result = CliRunner().invoke(main, [
+        "build", str(source), "--out", str(output), "--output", "latex", "--no-ocl",
+    ])
+
+    assert result.exit_code == 0, result.output
+    assert {path.name for path in output.iterdir()} == {"Api.rest.tex"}
+    fragment = (output / "Api.rest.tex").read_text(encoding="utf-8")
+    assert r"Draft \& subject to change" in fragment
+    assert r"List at 100\% accuracy" in fragment
+    assert r"sort\_\allowbreak{}by=a+\%26+b" in fragment
+    assert r"\{userId\}" in fragment
+    assert "200, 404" in fragment
+    assert "DELETE" in fragment
+    assert r"\begin{longtable}" in fragment
+
+
 def test_multiline_requirement_name_is_commented(tmp_path, monkeypatch):
     monkeypatch.delenv("USECASE_MODEL_ROOT", raising=False)
     (tmp_path / "Access.requirements").write_text(

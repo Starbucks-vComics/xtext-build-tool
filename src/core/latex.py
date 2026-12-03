@@ -24,6 +24,15 @@ def latex_escape(text) -> str:
     return "".join(_ESCAPES.get(char, char) for char in str(text or ""))
 
 
+def latex_code(value: str) -> str:
+    parts = []
+    for char in value:
+        parts.append(latex_escape(char))
+        if char in "/-_,: ":
+            parts.append(r"\allowbreak{}")
+    return r"\texttt{" + "".join(parts) + "}"
+
+
 def _label(value) -> str:
     """Display form of an enumeration keyword: ``FUNCTIONALITY`` -> ``Functionality``."""
     return latex_escape(" ".join(word.capitalize() for word in str(value or "").split("_")))

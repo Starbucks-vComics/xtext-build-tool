@@ -38,13 +38,18 @@ class UseCasesPumlRenderer(PumlRenderer):
         model_name = model.name or "UCModel"
 
         actors = list(model.actor)
-        # Use cases the model contains, plus any an actor acts on (insertion-ordered, de-duplicated).
+        # Use cases the model contains, plus any an actor acts on or another use case includes
+        # (insertion-ordered, de-duplicated).
         use_cases = dict.fromkeys(model.contains)
         for actor in actors:
             use_cases.update(dict.fromkeys(actor.acts))
+        for use_case in list(use_cases):
+            use_cases.update(dict.fromkeys(_includes(use_case)))
+        columns, walk_order = self._columns(use_cases)
         requirements = {}
         if not omit_refines:
-            for use_case in use_cases:
+            # Ordered like the use cases that refine them, so refinement links run in parallel.
+            for use_case in walk_order:
                 requirement = getattr(use_case, "refine", None)
                 if requirement is not None:
                     requirements.setdefault(self._requirement_id(requirement), requirement)
@@ -76,7 +81,8 @@ class UseCasesPumlRenderer(PumlRenderer):
                 style = "#D6EAF8"
                 tag = ""
 
-                if not performers:
+                included_by = [u for u in use_cases if use_case in _includes(u)]
+                if not performers and not included_by:
                     style = "#FADBD8"
                 elif getattr(use_case, "refine", None) is None:
                     style = "#FCF3CF"
@@ -101,6 +107,12 @@ class UseCasesPumlRenderer(PumlRenderer):
         for actor in actors:
             for use_case in actor.acts:
                 out.append(f"{self._actor_id(actor)} --> {self._use_case_id(use_case)}")
+        for use_case in use_cases:
+            for included in _includes(use_case):
+                out.append(
+                    f"{self._use_case_id(use_case)} ..> "
+                    f"{self._use_case_id(included)} : <<include>>"
+                )
         if not omit_refines:
             for use_case in use_cases:
                 requirement = getattr(use_case, "refine", None)
@@ -110,5 +122,54 @@ class UseCasesPumlRenderer(PumlRenderer):
                         f"{self._requirement_id(requirement)} : refines"
                     )
 
+        # 5. Layout hints (invisible): one column per include depth, each stacked in model
+        #    order, and the requirements in a column of their own right of the deepest one.
+        #    With left-to-right direction, "right" stacks within a column.
+        ids = [[self._use_case_id(u) for u in column] for column in columns]
+        if requirements:
+            ids.append(list(requirements))
+        for column in ids:
+            for upper, lower in zip(column, column[1:]):
+                out.append(f"{upper} -[hidden]right- {lower}")
+        if requirements and len(columns) > 1:
+            deepest = self._use_case_id(columns[-1][0])
+            for requirement_id in requirements:
+                out.append(f"{deepest} -[hidden]-> {requirement_id}")
+
         out.append("@enduml")
         return "\n".join(out)
+
+    @staticmethod
+    def _columns(use_cases) -> tuple[list[list], list]:
+        """Group use cases by include depth: roots first, then what they include, and so on.
+
+        Walking the roots in model order and each use case's includes in their declared
+        order keeps an included use case level with the one that includes it. Also returns
+        the use cases in walk order (each followed by what it includes).
+        """
+        included = {i for u in use_cases for i in _includes(u)}
+        roots = [u for u in use_cases if u not in included] or list(use_cases)
+        columns: list[list] = []
+        placed = set()
+        walk_order: list = []
+
+        def visit(use_case, depth: int) -> None:
+            if use_case in placed:  # shared or cyclic include: keep its first position
+                return
+            placed.add(use_case)
+            walk_order.append(use_case)
+            if depth == len(columns):
+                columns.append([])
+            columns[depth].append(use_case)
+            for child in _includes(use_case):
+                visit(child, depth + 1)
+
+        for root in roots:
+            visit(root, 0)
+        for use_case in use_cases:  # only reachable through an include cycle
+            visit(use_case, 0)
+        return columns, walk_order
+
+
+def _includes(use_case) -> list:
+    return list(getattr(use_case, "include", None) or [])
